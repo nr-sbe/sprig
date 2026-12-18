@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101f1a">
+  <meta name="description" content="An interactive, mobile-first, procedural 3D fan model of Sprigatito.">
+  <title>Sprigatito | Grass Cat Studio</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101f1a;--panel:#182c24;--line:#30483a;--ink:#f2f5e9;--muted:#aabfad;--accent:#c9ee9e;--accent-dark:#203e2a;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink)}
+    body{min-height:100vh;min-height:100dvh}button{font:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+    button:focus-visible,.stage:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button:disabled{opacity:.48;cursor:not-allowed}
+    .app{width:min(100%,1180px);margin:auto;padding:16px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:13px}
+    .masthead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 2px 0;margin-top:env(safe-area-inset-top)}
+    .identity{display:flex;align-items:center;gap:10px;min-width:0}.mark{height:38px;width:38px;border-radius:13px;background:#2a4735;border:1px solid #426649;display:grid;place-items:center;flex:none;color:var(--accent)}
+    .eyebrow{font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:#a7c89c}.brand{font-size:15px;font-weight:690;line-height:1.2;margin-top:2px;letter-spacing:.01em}
+    .tag{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:99px;border:1px solid #3d5846;color:#c9e2be;font-size:11px;white-space:nowrap;font-weight:600}.dot{width:7px;height:7px;border-radius:50%;background:#c5e99f;box-shadow:0 0 10px #b5f09a75}
+    .stage{position:relative;isolation:isolate;flex:1;min-height:360px;height:clamp(360px,65dvh,730px);overflow:hidden;border:1px solid #405b46;border-radius:24px;background:radial-gradient(ellipse at 49% 37%,#597a4f 0%,#355840 34%,#223b2e 68%,#162a22 100%);box-shadow:0 20px 65px #0003;touch-action:none}
+    .stage:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 46%,transparent 48%,#101b1660 100%)}
+    #viewport{position:absolute;inset:0;z-index:0}#viewport canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+    .stage-top{position:absolute;top:17px;left:18px;right:18px;z-index:3;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+    .id{font-size:11px;letter-spacing:.16em;font-weight:750;color:#d2e4c5;margin-bottom:3px}.stage h1{margin:0;font-size:clamp(26px,5.5vw,46px);font-weight:730;letter-spacing:-.055em;line-height:1.03;text-shadow:0 3px 15px #152e2490}.species{font-size:12px;color:#e0eed2;margin-top:5px;font-weight:500;letter-spacing:.025em}.stage-tools{display:flex;gap:7px;pointer-events:auto}
+    .tool{height:44px;min-width:44px;padding:0 11px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:13px;background:#15291ec9;border:1px solid #92b28b65;color:var(--ink);cursor:pointer}.tool:active,.action:active{transform:scale(.97)}.tool[aria-pressed=true]{color:var(--accent);border-color:#c4e9a1;background:#294b33}.tool svg,.action svg,.mark svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+    .quality-text{font-size:11px;font-weight:750}.stage-bottom{position:absolute;z-index:3;bottom:15px;left:16px;right:16px;display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none;gap:12px}.hint{font-size:11px;font-weight:530;color:#e0ecd6;background:#10241bb3;border:1px solid #c3e0ae37;padding:8px 11px;border-radius:99px;max-width:75%;line-height:1.3}.status{font-size:11px;color:#deefd4;white-space:nowrap;text-shadow:0 1px 6px #000;line-height:1.3;text-align:right}
+    .loading{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;background:#14291ee8;padding:24px}.loading[hidden]{display:none}.loading p{color:#c0d6b9;font-size:13px;max-width:300px;margin:0;line-height:1.5}.spinner{width:32px;height:32px;border-radius:50%;border:3px solid #ffffff24;border-top-color:var(--accent);animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.loading.error .spinner{display:none}.retry{border:1px solid #55785a;color:var(--ink);background:#2a4b36;border-radius:12px;padding:10px 18px;margin-top:6px;cursor:pointer}.retry[hidden]{display:none}
+    .actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.action{border:1px solid #3c5745;background:#20372a;color:#edf6e5;border-radius:17px;min-height:61px;padding:9px 5px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;flex-direction:column;transition:background .18s,border .18s,transform .15s;font-weight:650;font-size:12px}.action svg{color:#bce59c}.action.primary{background:#c4e99e;color:#233d27;border-color:#ccefa9}.action.primary svg{color:#233d27}.action[aria-pressed=true]{background:#345740;border-color:#b8db9b}.action:hover:not(:disabled){border-color:#b8db9b}
+    .details{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 3px}.stats{display:flex;gap:17px;flex-wrap:wrap}.stat{display:flex;align-items:baseline;gap:5px;white-space:nowrap;font-size:12px;color:#e2eddf;font-weight:630}.stat small{color:#a8bca7;font-size:10px;font-weight:550}.type{font-size:11px;color:#c5e7b0;white-space:nowrap;font-weight:650}.credit{font-size:10px;color:#92aa98;text-align:center;margin:0 0 1px;line-height:1.35}.credit a{color:#a9c5a9;text-underline-offset:2px}
+    @media(min-width:700px){.app{padding-top:24px;gap:15px}.stage{min-height:440px}.action{flex-direction:row;min-height:56px;font-size:13px}.stage-top{top:23px;left:25px;right:25px}.stage-bottom{bottom:20px;left:24px;right:24px}.masthead{padding:0 2px 5px}.actions{gap:12px}.details{padding:0 4px}}
+    @media(max-width:360px){.app{padding-left:10px;padding-right:10px}.stage-top{left:12px;right:12px}.tool{padding:0 8px;min-width:42px}.quality-text{display:none}.stage-bottom{left:10px;right:10px}.stats{gap:9px}.tag{padding:6px 8px}}
+    @media(max-height:650px) and (orientation:portrait){.stage{min-height:310px;height:56dvh}.app{gap:9px;padding-top:10px}.action{min-height:54px}.mark{width:34px;height:34px}.stage-top{top:12px}.stage-bottom{bottom:10px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  </style>
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <main class="app">
+    <header class="masthead">
+      <div class="identity"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 18C2 8 12 3 21 3c0 10-5 18-14 15M5 21c3-6 7-10 13-14"/></svg></span><div><div class="eyebrow">Field collection / 01</div><div class="brand">Grass Cat Studio</div></div></div>
+      <div class="tag"><span class="dot"></span> Interactive 3D</div>
+    </header>
+    <section class="stage" id="stage" tabindex="0" aria-label="3D Sprigatito model. Drag to orbit, pinch or scroll to zoom, tap the model to pet. Arrow keys orbit, plus and minus zoom.">
+      <div id="viewport"></div>
+      <div class="stage-top"><div><div class="id">NO. 0906</div><h1>Sprigatito</h1><div class="species">Grass Cat Pok&eacute;mon</div></div><div class="stage-tools">
+        <button class="tool" id="quality" disabled aria-label="Switch to performance mode" aria-pressed="false" title="Toggle graphics quality"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.1 6.9L21 12l-6.9 2.1L12 21l-2.1-6.9L3 12l6.9-2.1L12 3z"/></svg><span class="quality-text" id="qualityText">HD</span></button>
+        <button class="tool" id="reset" disabled aria-label="Reset camera" title="Reset camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 12V5m0 7h7"/></svg></button>
+        <button class="tool" id="photo" disabled aria-label="Download a PNG snapshot" title="Save image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
+      </div></div>
+      <div class="stage-bottom"><div class="hint">Drag to orbit &middot; Pinch to zoom &middot; Tap to pet</div><div class="status" id="status" role="status" aria-live="polite">Loading model</div></div>
+      <div class="loading" id="loading"><span class="spinner" aria-hidden="true"></span><strong id="loadTitle">Growing Sprigatito&hellip;</strong><p id="loadMessage">Building the sculpted model and its materials.</p><button class="retry" id="retry" hidden>Reload viewer</button></div>
+    </section>
+    <nav class="actions" aria-label="Sprigatito actions">
+      <button class="action primary" id="pet" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S3 15 3 8.5a5 5 0 0 1 9-3 5 5 0 0 1 9 3C21 15 12 20 12 20z"/></svg>Pet</button>
+      <button class="action" id="hop" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V4m-6 6 6-6 6 6M4 21h16"/></svg>Hop</button>
+      <button class="action" id="leafage" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18C2 8 12 3 21 3c0 10-5 18-14 15M5 21c3-6 7-10 13-14"/></svg>Leafage</button>
+      <button class="action" id="spin" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 0 1 16-5l2 3M21 3v5h-5m5 6a9 9 0 0 1-16 5l-2-3m0 5v-5h5"/></svg>Auto orbit</button>
+    </nav>
+    <div class="details"><div class="stats"><span class="stat"><small>Height</small> 0.4 m</span><span class="stat"><small>Weight</small> 4.1 kg</span></div><span class="type">&#10023; Grass type</span></div>
+    <p class="credit">Unofficial procedural fan art &middot; Character belongs to Pok&eacute;mon / Nintendo / Creatures / GAME FREAK &middot; <a href="https://threejs.org/" target="_blank" rel="noopener noreferrer">Three.js</a></p>
+  </main>
+  <noscript><p style="text-align:center;padding:20px">JavaScript and a WebGL-capable browser are required to view this model.</p></noscript>
+  <script type="module">
+    const $ = id => document.getElementById(id);
+    $('retry').addEventListener('click', () => location.reload());
+    function showError(message) {
+      $('loading').hidden = false; $('loading').classList.add('error');
+      $('loadTitle').textContent = 'Viewer unavailable'; $('loadMessage').textContent = message;
+      $('retry').hidden = false; $('status').textContent = 'Unavailable';
+      document.querySelectorAll('button:not(#retry)').forEach(b => b.disabled = true);
+    }
+    // Dynamic imports let the interface report a blocked CDN or missing WebGL instead of staying blank.
+    try {
+      const THREE = await import('three');
+      const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+      start(THREE, OrbitControls);
+    } catch (error) {
+      console.error('Sprigatito initialization failed:', error);
+      showError('Check your internet connection and use a recent browser with WebGL enabled. Then reload the viewer.');
+    }
+
+    function start(T, OrbitControls) {
+      const TAU = Math.PI * 2, V = (x=0,y=0,z=0) => new T.Vector3(x,y,z);
+      const clamp = T.MathUtils.clamp, lerp = T.MathUtils.lerp;
+      const smooth = (a,b,x) => { const q=clamp((x-a)/(b-a),0,1); return q*q*(3-2*q); };
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const coarse = matchMedia('(pointer: coarse)').matches;
+      let seed = 906;
+      function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+      const viewport=$('viewport'), stage=$('stage');
+      const scene = new T.Scene();
+      const renderer = new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+      renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.04; renderer.shadowMap.type = T.PCFSoftShadowMap;
+      renderer.setClearColor(0x000000,0); viewport.appendChild(renderer.domElement);
+      renderer.domElement.setAttribute('aria-hidden','true');
+      const camera = new T.PerspectiveCamera(37,1,.1,50);
+      const controls = new OrbitControls(camera,renderer.domElement);
+      controls.target.set(0,1.59,-.12); controls.enableDamping=true; controls.dampingFactor=.075;
+      controls.enablePan=false; controls.rotateSpeed=.72; controls.zoomSpeed=.86;
+      controls.minPolarAngle=.52; controls.maxPolarAngle=Math.PI*.49; controls.autoRotateSpeed=1.25;
+      controls.touches.ONE=T.TOUCH.ROTATE; controls.touches.TWO=T.TOUCH.DOLLY_PAN;
+      const hemi=new T.HemisphereLight(0xe4f4d8,0x365142,1.3);scene.add(hemi);
+      const key=new T.DirectionalLight(0xfff2d7,2.1); key.position.set(-3.7,7.0,5.5);scene.add(key);
+      key.shadow.mapSize.set(1024,1024); key.shadow.camera.left=-3.4;key.shadow.camera.right=3.4;
+      key.shadow.camera.top=3.4;key.shadow.camera.bottom=-3.4;key.shadow.camera.near=.5;key.shadow.camera.far=16;
+      key.shadow.normalBias=.035;key.shadow.bias=-.00025;key.shadow.radius=3;
+      key.target.position.set(0,1,0);scene.add(key.target);
+      const fill=new T.DirectionalLight(0xcbe8ff,.75);fill.position.set(4,3,4);scene.add(fill);
+      const rim=new T.DirectionalLight(0xc9ffbe,1.8);rim.position.set(1,4,-4);scene.add(rim);
+      const bounce=new T.DirectionalLight(0xe9bfac,.35);bounce.position.set(-2,1,-3);scene.add(bounce);
+
+      // All textures are generated locally. No imported artwork or proprietary model files.
+      function canvas(w,h=w){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+      function texture(c,color=true){const t=new T.CanvasTexture(c);if(color)t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;}
+      const fuzzCanvas=canvas(256),fz=fuzzCanvas.getContext('2d');fz.fillStyle='#858585';fz.fillRect(0,0,256,256);
+      for(let i=0;i<18000;i++){
+        const x=random()*256,y=random()*256,l=2+random()*7,shade=100+Math.floor(random()*72);
+        fz.strokeStyle=`rgba(${shade},${shade},${shade},${.12+random()*.20})`;fz.lineWidth=.45+random()*.65;
+        fz.beginPath();fz.moveTo(x,y);fz.quadraticCurveTo(x+.7,y+l*.5,x+1.5+random()*1.6,y+l);fz.stroke();
+      }
+      const fuzz=texture(fuzzCanvas,false);fuzz.wrapS=fuzz.wrapT=T.RepeatWrapping;fuzz.repeat.set(2,2);
+      const fur=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.82,metalness:0,bumpMap:fuzz,bumpScale:.016,...extra});
+      const coat=fur(0xc6dda1), lighter=fur(0xd4e7b0), shadeFur=fur(0xb3d28b);
+      const leafGreen=fur(0x4c863c,{bumpScale:.012}), leafLight=fur(0x76a84c,{bumpScale:.011}),leafDark=fur(0x397142,{bumpScale:.011});
+      const earMaterial=fur(0xffffff,{vertexColors:true,bumpScale:.012});
+      const noseMat=new T.MeshPhysicalMaterial({color:0xb66a78,roughness:.48,clearcoat:.24,clearcoatRoughness:.45});
+      const darkMouth=new T.MeshStandardMaterial({color:0x49363d,roughness:.94});
+      const padMat=new T.MeshStandardMaterial({color:0xc78a96,roughness:.86});
+      const toeMat=fur(0x98b878,{bumpScale:.006});
+      const sphere=new T.SphereGeometry(1,36,24), smallSphere=new T.SphereGeometry(1,20,14);
+      function mesh(parent,geometry,material,pos=null,shadow=true){const m=new T.Mesh(geometry,material);if(pos)m.position.copy(pos);m.castShadow=shadow;m.receiveShadow=shadow;parent.add(m);return m;}
+      function ellipsoid(parent,material,pos,scale,shadow=true){const m=mesh(parent,Math.max(...scale)<.12?smallSphere:sphere,material,V(...pos),shadow);m.scale.set(...scale);return m;}
+      function group(parent,pos=[0,0,0]){const g=new T.Group();g.position.set(...pos);parent.add(g);return g;}
+      function tube(parent,pts,r,mat,segments=20){return mesh(parent,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(...p))),segments,r,6,false),mat,null,false);}
+      // Average duplicated seam normals without changing UV seams.
+      function blendNormals(geometry,a,b){
+        const n=geometry.getAttribute('normal'),v=V(n.getX(a)+n.getX(b),n.getY(a)+n.getY(b),n.getZ(a)+n.getZ(b));
+        if(v.lengthSq()>1e-10){v.normalize();n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z);}
+      }
+      // Smooth variable-section sweeps: closed ends, coherent normals, elliptical profiles.
+      // A fixed front vector makes broad, leaf-like tufts instead of round cones.
+      function sweepGeometry(points,widths,depths,steps=28,sides=16,front=null){
+        const curve=new T.CatmullRomCurve3(points.map(p=>V(...p)),false,'centripetal');
+        const frames=front?null:curve.computeFrenetFrames(steps,false);
+        const positions=[],uvs=[],indices=[];
+        const profile=(arr,t)=>{const k=t*(arr.length-1),i=Math.min(arr.length-2,Math.floor(k));const f=k-i;return lerp(arr[i],arr[i+1],f*f*(3-2*f));};
+        for(let i=0;i<=steps;i++){
+          const t=i/steps,c=curve.getPointAt(t),tangent=curve.getTangentAt(t).normalize();
+          let a,b;
+          if(front){a=new T.Vector3().crossVectors(front,tangent);if(a.lengthSq()<1e-5)a.crossVectors(V(1,0,0),tangent);a.normalize();b=new T.Vector3().crossVectors(tangent,a).normalize();}
+          else{a=frames.normals[i];b=frames.binormals[i];}
+          const w=profile(widths,t),d=profile(depths,t);
+          for(let j=0;j<=sides;j++){
+            const th=TAU*j/sides,p=c.clone().addScaledVector(a,Math.cos(th)*w).addScaledVector(b,Math.sin(th)*d);
+            positions.push(p.x,p.y,p.z);uvs.push(j/sides,t);
+          }
+        }
+        for(let i=0;i<steps;i++)for(let j=0;j<sides;j++){const a=i*(sides+1)+j,b=a+sides+1;indices.push(a,a+1,b,a+1,b+1,b);}
+        // Cap the two tiny end rings (most sweeps end almost at a point).
+        const first=positions.length/3, p0=curve.getPointAt(0),p1=curve.getPointAt(1);
+        positions.push(p0.x,p0.y,p0.z,p1.x,p1.y,p1.z);uvs.push(.5,0,.5,1);
+        const last=steps*(sides+1);
+        for(let j=0;j<sides;j++){indices.push(first,j+1,j,first+1,last+j,last+j+1);}
+        const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();for(let i=0;i<=steps;i++)blendNormals(geo,i*(sides+1),i*(sides+1)+sides);return geo;
+      }
+      const tuft=(parent,points,widths,depths,mat=coat,front=V(0,0,1),steps=26,sides=16)=>mesh(parent,sweepGeometry(points,widths,depths,steps,sides,front),mat);
+      // Rounded pillow surface for triangular ears and the nose; color is part of the sculpt.
+      function pillowGeometry(outline,center,frontDepth,backDepth,colorFn=null,rings=14,sides=64){
+        const curve=new T.CatmullRomCurve3(outline.map(p=>V(p[0],p[1],0)),true,'centripetal');
+        const pos=[],uv=[],idx=[],colors=[];
+        for(let face=0;face<2;face++){
+          const base=pos.length/3;
+          for(let i=0;i<=rings;i++)for(let j=0;j<=sides;j++){
+            const r=i/rings,edge=curve.getPoint(j/sides),rr=Math.max(r,.0001);
+            const x=lerp(center[0],edge.x,rr),y=lerp(center[1],edge.y,rr);
+            const z=(face===0?frontDepth:-backDepth)*Math.sqrt(Math.max(0,1-r*r));
+            pos.push(x,y,z);uv.push(j/sides,r);
+            if(colorFn){const col=colorFn(r,face===0,x,y);colors.push(col.r,col.g,col.b);}
+          }
+          // The supplied outlines run counterclockwise in XY.
+          for(let i=0;i<rings;i++)for(let j=0;j<sides;j++){
+            const a=base+i*(sides+1)+j,b=a+sides+1;
+            if(face===0)idx.push(a,b,a+1,a+1,b,b+1);else idx.push(a,a+1,b,a+1,b+1,b);
+          }
+        }
+        const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));if(colorFn)geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(idx);geo.computeVertexNormals();const stride=sides+1,faceSize=(rings+1)*stride;for(let f=0;f<2;f++)for(let i=0;i<=rings;i++)blendNormals(geo,f*faceSize+i*stride,f*faceSize+i*stride+sides);for(let j=0;j<=sides;j++)blendNormals(geo,rings*stride+j,faceSize+rings*stride+j);return geo;
+      }
+      // Make the cheek/ear contours consistent even when mirrored.
+      function ccw(points){let a=0;for(let i=0;i<points.length;i++){const p=points[i],q=points[(i+1)%points.length];a+=p[0]*q[1]-q[0]*p[1];}return a<0?[...points].reverse():points;}
+      const creature=group(scene), bodyRig=group(creature);
+      // A single continuous torso blends rump, belly, shoulder and neck without sphere intersections.
+      const body=group(bodyRig,[0,.98,-.38]);
+      tuft(body,[[0,.03,-.97],[0,.015,-.70],[0,-.025,-.28],[0,.05,.24],[0,.22,.61],[0,.39,.83],[0,.45,.97]],
+        [.005,.39,.55,.54,.47,.32,.005],[.006,.37,.54,.55,.50,.32,.006],coat,V(0,1,0),50,36);
+      const legs=[];
+      for(const sign of [-1,1]){
+        for(const rear of [false,true]){
+          const x=sign*(rear ? .37 : .325),z=rear?-.92:.41,y=rear?1.04:1.16;
+          const leg=group(bodyRig,[x,y,z]);
+          const pts=rear?[[0,.12,.10],[sign*.025,-.23,-.02],[sign*.045,-.50,-.10],[sign*.035,-.78,.02],[0,-y+.105,.11],[0,-y+.06,.15]]:[[0,.08,0],[sign*.015,-.29,.02],[sign*.01,-.60,.04],[0,-.87,.09],[0,-y+.12,.13],[0,-y+.06,.14]];
+          tuft(leg,pts,rear?[.16,.235,.17,.135,.155,.01]:[.17,.185,.145,.125,.145,.01],rear?[.18,.26,.20,.15,.19,.01]:[.18,.18,.145,.145,.18,.01],coat,V(0,0,1),26,18);
+          const pawZ=.14,py=-y+.145;
+          ellipsoid(leg,lighter,[0,py,pawZ],[.188,.14,.227]);
+          // Two understated toe grooves follow the rounded front of the paw.
+          for(const toe of [-1,1]){
+            const a=toe*.064; tube(leg,[[a,py-.033,pawZ+.21],[a,py+.023,pawZ+.214],[a,py+.074,pawZ+.173]],.0065,toeMat,8);
+          }
+          ellipsoid(leg,padMat,[0,-y+.027,pawZ-.025],[.095,.023,.095],false);
+          for(const j of [-1,0,1])ellipsoid(leg,padMat,[j*.066,-y+.025,pawZ+.092],[.038,.017,.046],false);
+          legs.push({leg,rear,sign});
+        }
+      }
+      // The plume tail has a continuous curved centerline and a broad, tapering profile.
+      const tail=group(bodyRig,[0,1.13,-1.12]);
+      tuft(tail,[[0,0,0],[.04,.12,-.30],[.14,.39,-.61],[.34,.73,-.74],[.57,.91,-.63],[.73,1.02,-.43],[.85,.99,-.24]],
+        [.16,.21,.31,.41,.36,.19,.006],[.15,.19,.255,.29,.23,.12,.006],coat,V(0,1,0),42,24);
+      tuft(tail,[[.30,.66,-.72],[.53,.86,-.75],[.76,.91,-.66],[.94,.94,-.47]], [.13,.17,.105,.003],[.10,.12,.085,.003],lighter,V(0,1,0),24,14);
+      // Sculpted layered foliage around the neck, not a flat accessory.
+      const collar=group(bodyRig,[0,1.40,.57]);
+      for(const s of [-1,1]){
+        tuft(collar,[[s*.12,.05,.02],[s*.37,.035,.10],[s*.55,.10,.10],[s*.68,.22,.015]],[.12,.20,.15,.004],[.075,.13,.095,.004],leafDark);
+        tuft(collar,[[s*.06,-.10,.14],[s*.30,-.20,.21],[s*.45,-.22,.13],[s*.58,-.19,.05]],[.135,.19,.12,.003],[.08,.115,.075,.003],leafGreen);
+        tuft(collar,[[s*.21,.08,-.04],[s*.43,.01,-.18],[s*.47,-.11,-.34]],[.15,.17,.003],[.075,.105,.003],leafDark,V(0,1,0));
+      }
+      tuft(collar,[[0,-.07,.17],[0,-.26,.24],[.015,-.46,.18],[.01,-.60,.065]],[.20,.195,.115,.003],[.10,.115,.075,.003],leafGreen);
+      tuft(collar,[[0,.015,.28],[0,-.11,.33],[0,-.26,.28]],[.09,.11,.002],[.038,.052,.002],leafLight);
+      for(const s of [-1,1])tuft(collar,[[s*.02,.02,.29],[s*.16,-.035,.33],[s*.29,-.10,.28]],[.06,.075,.002],[.032,.042,.002],leafLight);
+
+      // Head texture: paint the iconic face mask onto the actual spherical UVs.
+      const HX=.93,HY=.75,HZ=.71;
+      const head=group(bodyRig,[0,1.99,.62]);
+      const faceZ=(x,y)=>HZ*Math.sqrt(Math.max(.006,1-(x/HX)**2-(y/HY)**2));
+      function headMap(){
+        const m=canvas(1024),ctx=m.getContext('2d',{willReadFrequently:true});
+        ctx.translate(512,512);ctx.scale(512/HX,-512/HY);ctx.fillStyle='#fff';ctx.beginPath();
+        ctx.moveTo(0,.36);ctx.bezierCurveTo(-.13,.49,-.28,.63,-.41,.64);ctx.bezierCurveTo(-.47,.50,-.51,.39,-.50,.28);
+        ctx.bezierCurveTo(-.60,.32,-.72,.25,-.80,.20);ctx.bezierCurveTo(-.81,.02,-.73,-.20,-.55,-.29);
+        ctx.bezierCurveTo(-.46,-.34,-.36,-.35,-.30,-.34);ctx.bezierCurveTo(-.23,-.43,-.09,-.40,0,-.30);
+        ctx.bezierCurveTo(.09,-.40,.23,-.43,.30,-.34);ctx.bezierCurveTo(.36,-.35,.46,-.34,.55,-.29);
+        ctx.bezierCurveTo(.73,-.20,.81,.02,.80,.20);ctx.bezierCurveTo(.72,.25,.60,.32,.50,.28);
+        ctx.bezierCurveTo(.51,.39,.47,.50,.41,.64);ctx.bezierCurveTo(.28,.63,.13,.49,0,.36);ctx.closePath();ctx.fill();
+        const mask=ctx.getImageData(0,0,1024,1024).data;
+        const c=canvas(1024,512),g=c.getContext('2d'),img=g.createImageData(c.width,c.height);
+        for(let iy=0;iy<c.height;iy++){
+          const theta=Math.PI*(iy+.5)/c.height,sy=Math.cos(theta),st=Math.sin(theta);
+          for(let ix=0;ix<c.width;ix++){
+            const phi=TAU*(ix+.5)/c.width,x=-Math.cos(phi)*st,y=sy,z=Math.sin(phi)*st;
+            const px=clamp(Math.round((x+1)*511.5),0,1023),py=clamp(Math.round((1-y)*511.5),0,1023);
+            const a=z>0?mask[(py*1024+px)*4+3]/255:0;
+            const grain=(random()-.5)*5,glow=2.0*y+2.0*z, base=[195,218,156],green=[87,149,65];
+            const i=(iy*c.width+ix)*4;
+            for(let k=0;k<3;k++)img.data[i+k]=clamp(lerp(base[k],green[k],a)+grain+glow,0,255);
+            img.data[i+3]=255;
+          }
+        }
+        g.putImageData(img,0,0);return texture(c);
+      }
+      const headMat=fur(0xffffff,{map:headMap(),bumpScale:.018});
+      const skull=mesh(head,new T.SphereGeometry(1,64,44),headMat);skull.scale.set(HX,HY,HZ);
+      for(const s of [-1,1]){
+        // Three offset cheek locks, continuous with the head and tapering to fine tips.
+        tuft(head,[[s*.62,-.13,.17],[s*.85,-.13,.18],[s*1.01,.015,.14],[s*1.08,.24,.095]],[.21,.20,.125,.003],[.15,.145,.09,.003],coat);
+        tuft(head,[[s*.68,-.23,.19],[s*.89,-.29,.19],[s*1.10,-.36,.15]],[.16,.125,.003],[.115,.09,.003],coat);
+        tuft(head,[[s*.63,-.29,.16],[s*.77,-.45,.15],[s*.73,-.60,.10],[s*.57,-.67,.08]],[.18,.17,.10,.003],[.13,.13,.065,.003],coat);
+        // Fine overlaid tufts give the locks a sculpted, groomed silhouette.
+        tuft(head,[[s*.68,-.22,-.10],[s*.88,-.24,-.12],[s*.98,-.26,-.14]],[.09,.08,.002],[.07,.05,.002],shadeFur);
+      }
+      // Ears are fully volumetric with pale inner fur painted into the geometry.
+      const ears=[];
+      for(const s of [-1,1]){
+        const e=group(head,[s*.55,.48,-.12]);
+        const outline=ccw([[-.31,-.18],[-.37,.05],[-.23,.33],[.04,.61],[.34,.80],[.46,.76],[.50,.45],[.43,.17],[.27,-.15]].map(p=>[s*p[0],p[1]]));
+        const dark=new T.Color(0x559340),mid=new T.Color(0x79b056),inner=new T.Color(0xcce0a5),innerShade=new T.Color(0xa0bc80);
+        const earColor=(r,isFront,x,y)=>{
+          const outer=dark.clone().lerp(mid,smooth(.18,.78,y)*.65);
+          if(!isFront)return outer;
+          const inCol=innerShade.clone().lerp(inner,smooth(.67,.08,y)*.8);
+          return outer.lerp(inCol,1-smooth(.62,.72,r));
+        };
+        const eg=pillowGeometry(outline,[s*.10,.28],.19,.13,earColor,20,72);mesh(e,eg,earMaterial);
+        ears.push({e,s});
+      }
+      // Eyes use curved surface patches so they remain anchored to the skull from all angles.
+      function eyeMap(sign){
+        const c=canvas(512),g=c.getContext('2d');g.fillStyle='#352b31';g.fillRect(0,0,512,512);
+        const white=g.createLinearGradient(0,20,0,500);white.addColorStop(0,'#d9e6d5');white.addColorStop(.40,'#fffdf4');white.addColorStop(1,'#d8e2cf');
+        g.beginPath();g.ellipse(256,260,241,242,0,0,TAU);g.fillStyle=white;g.fill();
+        const cx=256-sign*24,cy=260,rx=177,ry=217;
+        g.save();g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,TAU);g.clip();
+        const iris=g.createRadialGradient(cx-12,cy+60,12,cx,cy,225);
+        iris.addColorStop(0,'#f6c5c6');iris.addColorStop(.48,'#ed9bab');iris.addColorStop(.83,'#bb607d');iris.addColorStop(1,'#6b3c55');g.fillStyle=iris;g.fillRect(0,0,512,512);
+        for(let i=0;i<200;i++){
+          const th=TAU*random(),a=.49+random()*.29,b=.91+random()*.13;
+          g.strokeStyle=random()>.5?'rgba(255,221,210,.19)':'rgba(100,34,65,.15)';g.lineWidth=1+random()*2;
+          g.beginPath();g.moveTo(cx+Math.cos(th)*rx*a,cy+Math.sin(th)*ry*a);g.lineTo(cx+Math.cos(th+.025)*rx*b,cy+Math.sin(th+.025)*ry*b);g.stroke();
+        }
+        g.restore();g.beginPath();g.ellipse(cx-sign*8,cy-6,88,140,0,0,TAU);g.fillStyle='#211c24';g.fill();
+        // Soft glints in a consistent studio-light direction.
+        g.beginPath();g.ellipse(cx-64,cy-133,34,41,-.25,0,TAU);g.fillStyle='#fffef8';g.fill();
+        g.beginPath();g.ellipse(cx+61,cy+88,15,18,-.15,0,TAU);g.fillStyle='rgba(255,246,231,.70)';g.fill();
+        return texture(c);
+      }
+      function eyeGeometry(cx,cy,sign){
+        const p=[],u=[],id=[],rings=16,sides=72,angle=-sign*.15,ca=Math.cos(angle),sa=Math.sin(angle);
+        const base=faceZ(cx,cy);
+        for(let i=0;i<=rings;i++)for(let j=0;j<=sides;j++){
+          const r=Math.max(.0001,i/rings),th=TAU*j/sides,ex=r*Math.cos(th),ey=r*Math.sin(th),lx=ex*.242,ly=ey*.328;
+          const x=lx*ca-ly*sa,y=lx*sa+ly*ca;
+          const z=faceZ(cx+x,cy+y)-base+.016+.073*Math.pow(1-r*r,.75);
+          p.push(x,y,z);u.push(.5+.5*ex,.5+.5*ey);
+        }
+        for(let i=0;i<rings;i++)for(let j=0;j<sides;j++){const a=i*(sides+1)+j,b=a+sides+1;id.push(a,b,a+1,a+1,b,b+1);}
+        const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(id);g.computeVertexNormals();return g;
+      }
+      const eyeRigs=[];
+      const eyelidMat=fur(0x46713c,{bumpScale:.007});
+      function faceLine(pts,r,mat){return tube(head,pts.map(([x,y])=>[x,y,faceZ(x,y)+.023]),r,mat,18);}
+      for(const s of [-1,1]){
+        const cx=s*.385,cy=.061,eg=group(head,[cx,cy,faceZ(cx,cy)]);
+        const mat=new T.MeshPhysicalMaterial({map:eyeMap(s),roughness:.36,metalness:0,clearcoat:.45,clearcoatRoughness:.25});
+        mesh(eg,eyeGeometry(cx,cy,s),mat,null,false);
+        const lid=faceLine([[cx-.213,cy+.014],[cx-.10,cy+.058],[cx,cy+.077],[cx+.10,cy+.055],[cx+.21,cy+.01]],.018,eyelidMat);lid.visible=false;
+        eyeRigs.push({eg,lid});
+      }
+      mesh(head,pillowGeometry(ccw([[-.097,.034],[0,.063],[.097,.034],[.064,-.018],[0,-.055],[-.064,-.018]]),[0,.012],.048,.022,null,10,40),noseMat,V(0,-.208,faceZ(0,-.208)+.015),false);
+      // Small cat smile, with a separate happy expression for interaction.
+      const mouth=group(head);
+      const smile1=faceLine([[0,-.266],[0,-.31],[-.055,-.349],[-.13,-.343],[-.185,-.305]],.0115,darkMouth);
+      const smile2=faceLine([[0,-.31],[.055,-.349],[.13,-.343],[.185,-.305]],.0115,darkMouth);
+      head.remove(smile1,smile2);mouth.add(smile1,smile2);
+      function facePatch(outline,center,mat,offset=.018){
+        const g=pillowGeometry(ccw(outline),center,.006,.001,null,12,48),pos=g.getAttribute('position');
+        for(let i=0;i<pos.count;i++)pos.setZ(i,pos.getZ(i)+faceZ(pos.getX(i),pos.getY(i))+offset);
+        pos.needsUpdate=true;g.computeVertexNormals();return mesh(head,g,mat,null,false);
+      }
+      const happyMouth=facePatch([[-.145,-.325],[0,-.356],[.145,-.325],[.11,-.438],[.055,-.49],[0,-.505],[-.055,-.49],[-.11,-.438]],[0,-.406],darkMouth,.020);
+      const tongue=facePatch([[-.065,-.464],[0,-.445],[.065,-.464],[.035,-.489],[0,-.495],[-.035,-.489]],[0,-.477],padMat,.031);
+      happyMouth.visible=tongue.visible=false;
+      // A small rear crown tuft breaks the perfect spherical silhouette.
+      tuft(head,[[0,.59,-.31],[.02,.72,-.28],[.06,.76,-.34]],[.13,.105,.002],[.08,.075,.002],coat,V(0,0,1),20,14);
+
+      // Studio base and cheap soft contact shadows that still work in Eco mode.
+      const baseMat=new T.MeshStandardMaterial({color:0x526a46,roughness:.97});
+      mesh(scene,new T.CylinderGeometry(2.45,2.36,.16,96),baseMat,V(0,-.08,-.05),false).receiveShadow=true;
+      const trim=mesh(scene,new T.CylinderGeometry(2.35,2.35,.055,96),new T.MeshStandardMaterial({color:0x314d36,roughness:.9}),V(0,-.187,-.05),false);trim.receiveShadow=true;
+      const shadowCanvas=canvas(128),sg=shadowCanvas.getContext('2d');const grad=sg.createRadialGradient(64,64,3,64,64,63);grad.addColorStop(0,'rgba(12,24,14,.50)');grad.addColorStop(.4,'rgba(12,24,14,.33)');grad.addColorStop(1,'rgba(12,24,14,0)');sg.fillStyle=grad;sg.fillRect(0,0,128,128);
+      const blobMat=new T.MeshBasicMaterial({map:texture(shadowCanvas),transparent:true,depthWrite:false,opacity:.8});
+      const blob=mesh(scene,new T.PlaneGeometry(3.2,3.55),blobMat,V(0,.004,-.27),false);blob.rotation.x=-Math.PI/2;
+      const contactMat=new T.MeshBasicMaterial({map:blobMat.map,transparent:true,depthWrite:false,opacity:.8});
+      for(const x of [-.325,.325])for(const z of [.55,-.78]){const b=mesh(scene,new T.PlaneGeometry(.56,.65),contactMat,V(x,.006,z),false);b.rotation.x=-Math.PI/2;}
+      // Leafage: shared 3D leaf geometry, deterministic paths, no GPU particles required.
+      const leafGeo=pillowGeometry(ccw([[0,-.19],[.12,-.09],[.14,.04],[.05,.20],[0,.26],[-.10,.12],[-.14,-.025],[-.09,-.14]]),[0,.015],.035,.014,null,8,32);
+      const effectGroup=group(scene), effectLeaves=[];
+      const effectMats=[leafLight,leafGreen,new T.MeshStandardMaterial({color:0xaed77d,roughness:.74})];
+      for(let i=0;i<24;i++){
+        const l=mesh(effectGroup,leafGeo,effectMats[i%3],null,false);l.visible=false;
+        effectLeaves.push({mesh:l,phase:random()*TAU,height:random(),radius:.65+random()*.7,scale:.45+random()*.7,turn:random()*2+1});
+      }
+      const heartShape=new T.Shape();heartShape.moveTo(0,-.09);heartShape.bezierCurveTo(-.20,.03,-.16,.19,-.055,.17);heartShape.bezierCurveTo(-.022,.16,0,.135,0,.105);heartShape.bezierCurveTo(0,.135,.022,.16,.055,.17);heartShape.bezierCurveTo(.16,.19,.20,.03,0,-.09);
+      const heartGeo=new T.ShapeGeometry(heartShape,20),heartMat=new T.MeshBasicMaterial({color:0xf6a0b6,side:T.DoubleSide,transparent:true,depthWrite:false});
+      const hearts=[];for(let i=0;i<3;i++){const mat=heartMat.clone(),h=mesh(effectGroup,heartGeo,mat,null,false);h.visible=false;hearts.push(h);}
+
+      // Responsive framing, capped framebuffer resolution and a low-power quality mode.
+      let eco=false,fitDistance=7,initialized=false;
+      const defaultDir=V(.34,.185,.922).normalize();
+      function resize(reset=false){
+        const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight),oldFit=fitDistance;
+        const aspect=w/h,tan=Math.tan(T.MathUtils.degToRad(camera.fov/2));camera.aspect=aspect;camera.updateProjectionMatrix();
+        // Fit a conservative character envelope, including ears and tail, in portrait or landscape.
+        fitDistance=Math.max(6.25,1.72/(tan*aspect),1.97/tan)*1.08;
+        controls.minDistance=Math.max(2.7,fitDistance*.44);controls.maxDistance=Math.max(12,fitDistance*1.9);
+        const ratio=initialized?camera.position.distanceTo(controls.target)/oldFit:1;
+        if(reset||!initialized){controls.target.set(0,1.60,-.10);camera.position.copy(controls.target).addScaledVector(defaultDir,fitDistance);}
+        else{const dir=camera.position.clone().sub(controls.target).normalize();camera.position.copy(controls.target).addScaledVector(dir,clamp(fitDistance*ratio,controls.minDistance,controls.maxDistance));}
+        const dpr=Math.min(devicePixelRatio||1,eco?1:(coarse?1.55:1.8),Math.sqrt((eco?800000:1800000)/(w*h)));
+        renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);controls.update();initialized=true;
+      }
+      function setQuality(value){eco=value;renderer.shadowMap.enabled=!eco;key.castShadow=!eco;blobMat.opacity=eco?1:.64;contactMat.opacity=eco ? .82 : .55;
+        // Mark all lighting programs for recompilation when toggling shadow support.
+        scene.traverse(o=>{if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.needsUpdate=true;}});
+        $('quality').setAttribute('aria-pressed',String(eco));$('quality').setAttribute('aria-label',eco?'Switch to HD graphics':'Switch to performance mode');$('qualityText').textContent=eco?'ECO':'HD';resize();}
+      setQuality(false);resize(true);const resizeObserver=new ResizeObserver(()=>resize());resizeObserver.observe(viewport);
+      let contextLost=false;
+      renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;showError('Your browser released the 3D graphics context. Reload to restart the viewer.');});
+      renderer.domElement.addEventListener('webglcontextrestored',()=>{location.reload();});
+
+      // Action state and touch interaction. A second finger or drag never triggers petting.
+      let action=null,elapsed=0,blinkAt=2.4,spinEnabled=false,orbiting=false;
+      const durations={pet:1.65,hop:.9,leafage:2.65};
+      function setStatus(s){if($('status').textContent!==s)$('status').textContent=s;}
+      function trigger(name){if(contextLost)return;action={name,start:elapsed};setStatus({pet:'Purring',hop:'Playful hop',leafage:'Leafage!'}[name]);}
+      $('pet').addEventListener('click',()=>trigger('pet'));$('hop').addEventListener('click',()=>trigger('hop'));$('leafage').addEventListener('click',()=>trigger('leafage'));
+      $('spin').addEventListener('click',()=>{spinEnabled=!spinEnabled;$('spin').setAttribute('aria-pressed',String(spinEnabled));controls.autoRotate=spinEnabled&&!orbiting;});
+      controls.addEventListener('start',()=>{orbiting=true;controls.autoRotate=false;});controls.addEventListener('end',()=>{orbiting=false;controls.autoRotate=spinEnabled;});
+      $('reset').addEventListener('click',()=>{spinEnabled=false;controls.autoRotate=false;$('spin').setAttribute('aria-pressed','false');controls.enableDamping=false;controls.update(0);resize(true);controls.enableDamping=true;});
+      $('quality').addEventListener('click',()=>setQuality(!eco));
+      $('photo').addEventListener('click',()=>{
+        try{
+          renderer.render(scene,camera);
+          // Paint a solid studio backdrop into the PNG (the live WebGL canvas is transparent).
+          const src=renderer.domElement,c=canvas(src.width,src.height),g=c.getContext('2d');
+          const r=g.createRadialGradient(c.width*.5,c.height*.4,0,c.width*.5,c.height*.45,Math.max(c.width,c.height)*.7);r.addColorStop(0,'#597a4f');r.addColorStop(1,'#162a22');g.fillStyle=r;g.fillRect(0,0,c.width,c.height);g.drawImage(src,0,0);
+          c.toBlob(b=>{if(!b){setStatus('Snapshot failed');return;}const url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download='sprigatito-3d.png';a.rel='noopener';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);},'image/png');
+        }catch(e){console.error(e);setStatus('Snapshot failed');}
+      });
+      const ray=new T.Raycaster(),pointer=new T.Vector2(),activePointers=new Set();let tap=null;
+      const dom=renderer.domElement;
+      dom.addEventListener('pointerdown',e=>{activePointers.add(e.pointerId);if(activePointers.size===1&&(e.pointerType!=='mouse'||e.button===0))tap={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};else tap=null;});
+      dom.addEventListener('pointermove',e=>{if(tap&&e.pointerId===tap.id&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap=null;});
+      dom.addEventListener('pointercancel',e=>{activePointers.delete(e.pointerId);tap=null;});
+      dom.addEventListener('lostpointercapture',e=>{activePointers.delete(e.pointerId);if(tap?.id===e.pointerId)tap=null;});
+      dom.addEventListener('pointerup',e=>{
+        const isTap=tap&&e.pointerId===tap.id&&activePointers.size===1&&performance.now()-tap.time<550&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<9;
+        activePointers.delete(e.pointerId);tap=null;
+        if(!isTap)return;const r=dom.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(pointer,camera);
+        if(ray.intersectObject(creature,true).some(h=>h.object.visible&&h.object.parent.visible))trigger('pet');
+      });
+      stage.addEventListener('keydown',e=>{
+        if(e.target!==stage)return;
+        const d=camera.position.clone().sub(controls.target),s=new T.Spherical().setFromVector3(d);
+        if(e.key==='ArrowLeft')s.theta-=.12;else if(e.key==='ArrowRight')s.theta+=.12;else if(e.key==='ArrowUp')s.phi-=.10;else if(e.key==='ArrowDown')s.phi+=.10;else if(e.key==='+'||e.key==='=')s.radius*=.9;else if(e.key==='-')s.radius*=1.1;else if(e.key===' '||e.key==='Enter'){e.preventDefault();trigger('pet');return;}else return;
+        e.preventDefault();s.phi=clamp(s.phi,controls.minPolarAngle,controls.maxPolarAngle);s.radius=clamp(s.radius,controls.minDistance,controls.maxDistance);camera.position.copy(controls.target).add(new T.Vector3().setFromSpherical(s));controls.update();
+      });
+      function animatePose(dt){
+        elapsed+=dt;const t=elapsed, motion=reducedMotion ? .20 : 1;
+        let pet=0,hop=0,leaf=0,p=0,happy=false;
+        if(action){p=(t-action.start)/durations[action.name];if(p>=1){action=null;setStatus('Ready');}else{const envelope=Math.sin(Math.PI*p);if(action.name==='pet'){pet=envelope;happy=true;}if(action.name==='hop'){hop=Math.max(0,envelope);happy=true;}if(action.name==='leafage'){leaf=envelope;happy=p<.8;}}}
+        const idle=reducedMotion?0:Math.sin(t*2.05);
+        creature.position.y=.59*hop*motion;
+        body.scale.set(1+.009*idle,1+.012*idle,1+.007*idle);
+        head.position.y=1.99+.017*idle+.05*pet*motion+.07*hop*motion;
+        head.rotation.set((-0.035*pet-.065*leaf+.06*hop)*motion+.012*idle, .025*Math.sin(t*.85)*motion + .10*pet*motion, .025*Math.sin(t*1.05)*motion-.11*pet*motion);
+        for(const {e,s} of ears){e.rotation.z=s*(.025*Math.sin(t*2.1+s)+.12*pet+.11*hop)*motion;e.rotation.x=(.025*Math.sin(t*1.5+s)+.12*hop-.07*leaf)*motion;}
+        tail.rotation.set(.045*Math.sin(t*1.7)*motion+.08*hop, .16*Math.sin(t*1.45)*motion+.24*pet*Math.sin(t*9)*motion, .055*Math.sin(t*1.1)*motion);
+        for(const {leg,rear,sign} of legs){leg.rotation.x=(rear?-.11:.18)*hop*motion+(rear?0:-.055*leaf*motion);leg.rotation.z=sign*.035*hop*motion;}
+        collar.rotation.x=.03*idle+.065*hop*motion;
+        if(t>blinkAt+.18)blinkAt=t+2.8+random()*2.1;
+        let blink=1;if(!reducedMotion&&t>=blinkAt)blink=1-.98*Math.sin(Math.PI*clamp((t-blinkAt)/.18,0,1));
+        if(pet>.58)blink=Math.min(blink,lerp(1,.04,smooth(.58,.92,pet)));
+        for(const {eg,lid} of eyeRigs){eg.visible=blink>.14;eg.scale.y=Math.max(.03,blink);lid.visible=blink<=.14;}
+        mouth.visible=!happy;happyMouth.visible=tongue.visible=happy;
+        blob.scale.setScalar(1+.22*hop*motion);blobMat.opacity=(eco?1:.64)*(1-.5*hop*motion);contactMat.opacity=(eco ? .82 : .55)*(1-.9*hop*motion);
+        for(const a of effectLeaves){const l=a.mesh;l.visible=action?.name==='leafage'&&p<1;if(l.visible){const ang=a.phase+p*TAU*a.turn;const rad=a.radius+1.15*p;l.position.set(Math.cos(ang)*rad,.45+a.height*1.65+1.65*p,Math.sin(ang)*rad-.13);l.rotation.set(ang*.7,a.phase+p*9,ang);l.scale.setScalar(a.scale*Math.sin(Math.PI*p)**.55);}}
+        for(let i=0;i<hearts.length;i++){const h=hearts[i],hp=clamp((p-i*.105)/.73,0,1);h.visible=action?.name==='pet'&&p>i*.105&&hp<1;if(h.visible){h.position.set((i-1)*.47,2.77+hp*.82,.84+.10*i);h.quaternion.copy(camera.quaternion);h.scale.setScalar((.72+i*.13)*Math.sin(Math.PI*hp)**.48);h.material.opacity=1-smooth(.55,1,hp);}}
+      }
+      // Render at most one frame per display refresh; cap simulation steps after backgrounding.
+      let last=performance.now(),frame=0;
+      function tick(now){if(contextLost)return;frame=requestAnimationFrame(tick);const dt=clamp((now-last)/1000,0,.05);last=now;if(document.hidden)return;animatePose(dt);controls.update(dt);renderer.render(scene,camera);}
+      // Initial render must succeed before the loading cover is removed.
+      animatePose(0);controls.update();renderer.render(scene,camera);
+      $('loading').hidden=true;document.querySelectorAll('button:not(#retry)').forEach(b=>b.disabled=false);setStatus('Ready');frame=requestAnimationFrame(tick);
+      window.addEventListener('pagehide',e=>{if(!e.persisted){cancelAnimationFrame(frame);resizeObserver.disconnect();controls.dispose();renderer.dispose();}});
+    }
+  </script>
+</body>
+</html>
